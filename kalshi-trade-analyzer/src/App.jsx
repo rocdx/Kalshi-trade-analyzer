@@ -117,7 +117,7 @@ function App() {
   return (
     <div style={styles.app}>
       <h1 style={styles.heading}>
-        <span style={styles.kalshiGreen}>Kalshi</span> Transaction Upload
+        <span style={styles.kalshiGreen}>Kalshi</span> Trade Analyzer
       </h1>
       <p style={styles.subtext}>Drag and drop your Kalshi transactions CSV below.</p>
 

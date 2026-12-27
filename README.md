@@ -1,8 +1,8 @@
-# Kalshi Mirror
+# Kalshi Trade Analyzer
 
-Upload your Kalshi transaction history and see how you actually bet: what fees cost you, whether your stakes change after a loss, and which habits you may not have noticed.
+Upload your Kalshi transaction CSV to see fee drag, tilt, and betting habits in your own trading history.
 
-It's a mirror, not a tipster. It doesn't predict winners or suggest bets.
+It doesn't predict winners or suggest bets.
 
 ![Upload screen with a chart of net profit and loss by day](docs/overview.png)
 
@@ -23,8 +23,8 @@ It's a mirror, not a tipster. It doesn't predict winners or suggest bets.
 You need [Node.js](https://nodejs.org) 20.19+ or 22.12+.
 
 ```bash
-git clone https://github.com/rocdx/Kalshi-App.git
-cd Kalshi-App/kalshi-mirror
+git clone https://github.com/rocdx/Kalshi-trade-analyzer.git
+cd Kalshi-trade-analyzer/kalshi-trade-analyzer
 npm install
 npm run dev
 ```
@@ -47,7 +47,7 @@ cp .env.example .env
 Paste your key into `backend/.env`, then start the backend in a second terminal:
 
 ```bash
-cd kalshi-mirror
+cd kalshi-trade-analyzer
 npm run api
 ```
 
@@ -76,16 +76,16 @@ Kalshi can split one order into several rows. The stake charts and habit analysi
 ## Project layout
 
 ```
-kalshi-mirror/        React + Vite app
-  src/lib/            calculations
-  src/components/     charts and cards
-backend/              FastAPI service that calls Gemini
+kalshi-trade-analyzer/    React + Vite app
+  src/lib/                calculations
+  src/components/         charts and cards
+backend/                  FastAPI service that calls Gemini
 ```
 
 ## Checks
 
 ```bash
-cd kalshi-mirror && npm run lint && npm run build
+cd kalshi-trade-analyzer && npm run lint && npm run build
 cd backend && .venv/bin/python -m unittest
 ```
 
