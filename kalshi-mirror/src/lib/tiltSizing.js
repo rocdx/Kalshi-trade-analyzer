@@ -1,8 +1,12 @@
+import { median, splitByLastResult } from './orders'
+
 function round2(n) {
   return Math.round(n * 100) / 100
 }
 
-// Below this many bets in a bucket, an average is more noise than signal —
+// Everything here takes orders from groupIntoOrders, sorted by open time.
+
+// Below this many orders in a bucket, an average is more noise than signal —
 // flag it rather than presenting it as a reliable tendency (per CLAUDE.md's
 // honesty rules).
 const SMALL_SAMPLE_THRESHOLD = 10
@@ -13,43 +17,23 @@ const SMALL_SAMPLE_THRESHOLD = 10
 // tune — nothing else in this file needs to change if you adjust it.
 export const DEFAULT_WINDOW_HOURS = 48
 
-function stakeOf(bet) {
-  return bet.quantity * bet.entryPrice
-}
+// Typical (median) stake after a win vs. after a loss. Median because a single
+// outsized order can swing an average enough to fake or hide a pattern.
+export function computeStakeAfterOutcome(orders) {
+  const { afterWin, afterLoss } = splitByLastResult(orders)
+  const typicalStake = (group) =>
+    group.length ? round2(median(group.map((o) => o.stake))) : 0
 
-function sortByOpenTime(bets) {
-  return bets
-    .filter((b) => b.openTime)
-    .slice()
-    .sort((a, b) => a.openTime - b.openTime)
-}
-
-// Direct bet-to-bet sequence comparison (not windowed), so it doesn't have
-// the "spans weeks" problem the rolling chart has — reliable as-is.
-export function computeStakeAfterOutcome(bets) {
-  const sequence = sortByOpenTime(bets)
-
-  const afterWin = []
-  const afterLoss = []
-
-  for (let i = 1; i < sequence.length; i++) {
-    const prev = sequence[i - 1]
-    const curr = sequence[i]
-    ;(prev.won ? afterWin : afterLoss).push(stakeOf(curr))
-  }
-
-  const avg = (arr) => (arr.length ? arr.reduce((s, v) => s + v, 0) / arr.length : 0)
-  const avgAfterWin = round2(avg(afterWin))
-  const avgAfterLoss = round2(avg(afterLoss))
-
+  const stakeAfterWin = typicalStake(afterWin)
+  const stakeAfterLoss = typicalStake(afterLoss)
   const pctDiff =
-    avgAfterWin > 0
-      ? round2(((avgAfterLoss - avgAfterWin) / avgAfterWin) * 100)
+    stakeAfterWin > 0
+      ? Math.round(((stakeAfterLoss - stakeAfterWin) / stakeAfterWin) * 1000) / 10
       : null
 
   return {
-    avgAfterWin,
-    avgAfterLoss,
+    stakeAfterWin,
+    stakeAfterLoss,
     countAfterWin: afterWin.length,
     countAfterLoss: afterLoss.length,
     pctDiff,
@@ -60,33 +44,32 @@ export function computeStakeAfterOutcome(bets) {
   }
 }
 
-// Trailing-window rolling average stake, sampled at each bet's own
-// timestamp: "as of this bet, what was the average stake over the last
-// `windowHours`?" Slides continuously as you move through the sequence.
+// Trailing-window rolling average stake, sampled at each order's own
+// timestamp: "as of this order, what was the average stake over the last
+// `windowHours`?" Slides continuously as you move through the orders.
 //
-// Honesty guard: when the gap since the previous bet exceeds the window
+// Honesty guard: when the gap since the previous order exceeds the window
 // itself, the two points share no window overlap — connecting them with a
 // line would visually claim continuous activity that didn't happen. So a
 // null point is inserted there, which breaks the line (Recharts doesn't
 // connect across null by default) instead of smoothing over a dead stretch.
-export function computeRollingStakeSeries(bets, windowHours = DEFAULT_WINDOW_HOURS) {
-  const sequence = sortByOpenTime(bets)
+export function computeRollingStakeSeries(orders, windowHours = DEFAULT_WINDOW_HOURS) {
   const windowMs = windowHours * 60 * 60 * 1000
 
   const points = []
   let start = 0
 
-  for (let i = 0; i < sequence.length; i++) {
-    const t = sequence[i].openTime.getTime()
+  for (let i = 0; i < orders.length; i++) {
+    const t = orders[i].openTime.getTime()
 
-    while (sequence[start].openTime.getTime() < t - windowMs) start++
+    while (orders[start].openTime.getTime() < t - windowMs) start++
 
-    const windowBets = sequence.slice(start, i + 1)
+    const windowOrders = orders.slice(start, i + 1)
     const avgStake =
-      windowBets.reduce((sum, b) => sum + stakeOf(b), 0) / windowBets.length
+      windowOrders.reduce((sum, o) => sum + o.stake, 0) / windowOrders.length
 
     if (i > 0) {
-      const prevT = sequence[i - 1].openTime.getTime()
+      const prevT = orders[i - 1].openTime.getTime()
       if (t - prevT > windowMs) {
         points.push({ time: prevT + 1, rollingAvg: null })
       }
@@ -98,12 +81,12 @@ export function computeRollingStakeSeries(bets, windowHours = DEFAULT_WINDOW_HOU
   return points
 }
 
-// One point per losing bet, at its real timestamp, for the loss-marker
+// One point per losing order, at its real timestamp, for the loss-marker
 // overlay. `y` is a constant — the chart plots these on their own hidden
 // axis so they render as a flat row of ticks regardless of the stake
 // axis's scale.
-export function computeLossTicks(bets) {
-  return sortByOpenTime(bets)
-    .filter((b) => !b.won)
-    .map((b) => ({ time: b.openTime.getTime(), y: 0 }))
+export function computeLossTicks(orders) {
+  return orders
+    .filter((o) => !o.won)
+    .map((o) => ({ time: o.openTime.getTime(), y: 0 }))
 }

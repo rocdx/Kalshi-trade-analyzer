@@ -6,8 +6,10 @@ import PnlTimelineChart from './components/PnlTimelineChart'
 import ConcentrationPieChart from './components/ConcentrationPieChart'
 import TiltStakeChart from './components/TiltStakeChart'
 import StakeAfterOutcomeChart from './components/StakeAfterOutcomeChart'
+import HabitsCard from './components/HabitsCard'
 import { parseCsvFile } from './lib/parseCsv'
 import { normalizeBet } from './lib/normalizeBet'
+import { groupIntoOrders } from './lib/orders'
 import { computeFeeDrag } from './lib/feeDrag'
 import { computeDailyPnl } from './lib/dailyPnl'
 import { computeConcentration } from './lib/concentration'
@@ -71,6 +73,7 @@ const styles = {
 function App() {
   const [fileName, setFileName] = useState('')
   const [bets, setBets] = useState([])
+  const [uploadId, setUploadId] = useState(0)
   const [skippedCount, setSkippedCount] = useState(0)
   const [error, setError] = useState('')
 
@@ -80,9 +83,10 @@ function App() {
   )
   const dailyPnl = useMemo(() => computeDailyPnl(bets), [bets])
   const concentration = useMemo(() => computeConcentration(bets), [bets])
-  const rollingStake = useMemo(() => computeRollingStakeSeries(bets), [bets])
-  const lossTicks = useMemo(() => computeLossTicks(bets), [bets])
-  const stakeAfterOutcome = useMemo(() => computeStakeAfterOutcome(bets), [bets])
+  const orders = useMemo(() => groupIntoOrders(bets), [bets])
+  const rollingStake = useMemo(() => computeRollingStakeSeries(orders), [orders])
+  const lossTicks = useMemo(() => computeLossTicks(orders), [orders])
+  const stakeAfterOutcome = useMemo(() => computeStakeAfterOutcome(orders), [orders])
 
   useEffect(() => {
     document.body.style.margin = '0'
@@ -104,6 +108,7 @@ function App() {
       const tradeRows = rows.filter((row) => row.type === 'trade')
       setSkippedCount(rows.length - tradeRows.length)
       setBets(tradeRows.map(normalizeBet))
+      setUploadId((id) => id + 1)
     } catch (err) {
       setError(err.message)
     }
@@ -147,6 +152,7 @@ function App() {
             lossTicks={lossTicks}
             windowHours={DEFAULT_WINDOW_HOURS}
           />
+          <HabitsCard key={uploadId} bets={bets} />
           <BetTable bets={bets} />
         </>
       )}

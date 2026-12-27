@@ -103,7 +103,7 @@ const styles = {
   },
 }
 
-// Rug-plot style tick rising from the x-axis baseline, for each losing bet.
+// Rug-plot style tick rising from the x-axis baseline, for each losing order.
 function LossTick({ cx, cy }) {
   if (cx == null || cy == null) return null
   return (
@@ -183,7 +183,7 @@ export default function TiltStakeChart({ series, lossTicks, windowHours }) {
         Stake size over time (trailing {windowHours}h average)
       </p>
       <p style={styles.subtitle}>
-        Each red tick is a losing bet. Watch for the blue line climbing
+        Each red tick is a losing order, with all its fills counted once. Watch for the blue line climbing
         shortly after a cluster of them — gaps in the line mean gaps in
         activity, not missing data.
       </p>
@@ -238,7 +238,7 @@ export default function TiltStakeChart({ series, lossTicks, windowHours }) {
             avg stake
           </span>
           <span>
-            <span style={{ color: RED, fontWeight: 700 }}>|</span> losing bet
+            <span style={{ color: RED, fontWeight: 700 }}>|</span> losing order
           </span>
         </div>
         {zoomDomain && (

@@ -30,6 +30,11 @@ const styles = {
     fontWeight: 600,
     color: '#08060d',
   },
+  subtitle: {
+    margin: '-12px 0 16px',
+    fontSize: 13,
+    color: '#6b6375',
+  },
   headline: {
     marginTop: 16,
     padding: '14px 18px',
@@ -74,14 +79,14 @@ function SmallSampleNote() {
   return (
     <span style={styles.smallSampleNote}>
       {' '}
-      (Small sample on one side — not enough bets to call this a real
+      (Small sample on one side — not enough orders to call this a real
       tendency.)
     </span>
   )
 }
 
 function Headline({ stats }) {
-  const { avgAfterWin, avgAfterLoss, pctDiff, isSmallSample } = stats
+  const { stakeAfterWin, stakeAfterLoss, pctDiff, isSmallSample } = stats
 
   if (pctDiff === null) {
     return (
@@ -94,9 +99,9 @@ function Headline({ stats }) {
   if (pctDiff >= TILT_THRESHOLD_PCT) {
     return (
       <p style={styles.headline}>
-        You bet <strong>{pctDiff}% bigger</strong> after a loss (
-        <Money value={avgAfterLoss} /> avg) than after a win (
-        <Money value={avgAfterWin} /> avg) — a classic tilt signal.
+        You typically bet <strong>{pctDiff}% bigger</strong> after a loss (
+        <Money value={stakeAfterLoss} />) than after a win (
+        <Money value={stakeAfterWin} />) — a classic tilt signal.
         {isSmallSample && <SmallSampleNote />}
       </p>
     )
@@ -105,9 +110,9 @@ function Headline({ stats }) {
   if (pctDiff <= -TILT_THRESHOLD_PCT) {
     return (
       <p style={styles.headline}>
-        You actually bet <strong>{Math.abs(pctDiff)}% smaller</strong> after
-        a loss (<Money value={avgAfterLoss} /> avg) than after a win (
-        <Money value={avgAfterWin} /> avg) — no tilt pattern here.
+        You typically bet <strong>{Math.abs(pctDiff)}% smaller</strong> after
+        a loss (<Money value={stakeAfterLoss} />) than after a win (
+        <Money value={stakeAfterWin} />) — no tilt pattern here.
         {isSmallSample && <SmallSampleNote />}
       </p>
     )
@@ -116,8 +121,8 @@ function Headline({ stats }) {
   return (
     <p style={styles.headline}>
       Your stake sizing is fairly consistent regardless of the last result —{' '}
-      <Money value={avgAfterLoss} /> avg after a loss vs.{' '}
-      <Money value={avgAfterWin} /> avg after a win.
+      typically <Money value={stakeAfterLoss} /> after a loss vs.{' '}
+      <Money value={stakeAfterWin} /> after a win.
       {isSmallSample && <SmallSampleNote />}
     </p>
   )
@@ -129,9 +134,9 @@ function CustomTooltip({ active, payload }) {
   return (
     <div style={styles.tooltip}>
       <p style={styles.tooltipLabel}>{point.label}</p>
-      <p style={{ margin: '4px 0 0' }}>${point.avg.toFixed(2)} avg stake</p>
+      <p style={{ margin: '4px 0 0' }}>${point.stake.toFixed(2)} typical stake</p>
       <p style={styles.tooltipSub}>
-        {point.count} bet{point.count === 1 ? '' : 's'}
+        {point.count} order{point.count === 1 ? '' : 's'}
       </p>
     </div>
   )
@@ -139,8 +144,8 @@ function CustomTooltip({ active, payload }) {
 
 export default function StakeAfterOutcomeChart({ stats }) {
   const data = [
-    { label: 'After a win', avg: stats.avgAfterWin, count: stats.countAfterWin },
-    { label: 'After a loss', avg: stats.avgAfterLoss, count: stats.countAfterLoss },
+    { label: 'After a win', stake: stats.stakeAfterWin, count: stats.countAfterWin },
+    { label: 'After a loss', stake: stats.stakeAfterLoss, count: stats.countAfterLoss },
   ]
 
   if (!stats.hasEnoughData) {
@@ -159,6 +164,10 @@ export default function StakeAfterOutcomeChart({ stats }) {
   return (
     <div style={styles.card}>
       <p style={styles.title}>Stake size: after a win vs. after a loss</p>
+      <p style={styles.subtitle}>
+        Median stake per order, by the latest result you knew when you placed
+        it (within 24 hours). Fills of one order count once.
+      </p>
       <ResponsiveContainer width="100%" height={240}>
         <BarChart data={data} margin={{ top: 8, right: 16, bottom: 8, left: 8 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e5e4e7" />
@@ -168,7 +177,7 @@ export default function StakeAfterOutcomeChart({ stats }) {
             tickFormatter={(v) => `$${v}`}
           />
           <Tooltip content={<CustomTooltip />} cursor={{ fill: '#f4f3ec' }} />
-          <Bar dataKey="avg" radius={[4, 4, 0, 0]}>
+          <Bar dataKey="stake" radius={[4, 4, 0, 0]}>
             <Cell fill={BLUE} />
             <Cell fill={RED} />
           </Bar>
